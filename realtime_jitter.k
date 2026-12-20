@@ -1,6 +1,6 @@
 namespace realtime_jitter;
 import std;
-import .internal.core;
+import .internal.realtime_jitter_core;
 
 struct JitterBuffer {
     capacity:         i64      = 8,
@@ -44,7 +44,7 @@ fn insert_packet(jb: JitterBuffer&, seq: i64) -> InsertResult {
         jb.dropped_overflow += 1;
         return InsertResult { ok: false, rc: 3, next_play: jb.next_play, buffered: jb.buffered, .. };
     }
-    let slot = core::slot_of(seq, jb.capacity);
+    let slot = realtime_jitter_core::slot_of(seq, jb.capacity);
     if jb.present[slot] && jb.seqs[slot] == seq {
         jb.dropped_dup += 1;
         return InsertResult { ok: false, rc: 2, next_play: jb.next_play, buffered: jb.buffered, .. };
@@ -55,7 +55,7 @@ fn insert_packet(jb: JitterBuffer&, seq: i64) -> InsertResult {
 
     var rel: i64 = 0;
     while jb.buffered > 0 {
-        let ps = core::slot_of(jb.next_play, jb.capacity);
+        let ps = realtime_jitter_core::slot_of(jb.next_play, jb.capacity);
         if !jb.present[ps] || jb.seqs[ps] != jb.next_play { break; }
         jb.present[ps] = false;
         jb.buffered -= 1;

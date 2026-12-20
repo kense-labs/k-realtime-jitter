@@ -1,6 +1,6 @@
 package {
     name = "realtime_jitter"
-    version = "0.1.0"
+    version = "0.1.1"
     license = "MIT"
     edition = "2026"
     description = "K0546 K 抖动缓冲 (网络服务 / 实时媒体传输)"

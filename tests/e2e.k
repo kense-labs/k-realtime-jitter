@@ -21,5 +21,12 @@ fn main() {
     // 03: seq 12 drains 12 and 13
     let r3 = realtime_jitter::insert_packet(jb, 12);
     assert(r3.ok && r3.released == 2 && r3.next_play == 14 && r3.buffered == 0);
+    // diagnostic coverage
+    assert(realtime_jitter::jitter_diagnostic(0) == "ok");
+    assert(realtime_jitter::jitter_diagnostic(1) == "late_packet_dropped");
+    assert(realtime_jitter::jitter_diagnostic(2) == "duplicate_packet_dropped");
+    assert(realtime_jitter::jitter_diagnostic(3) == "jitter_buffer_window_overflow_dropped");
+    assert(realtime_jitter::jitter_diagnostic(99) == "unknown_jitter_error");
+    assert(realtime_jitter::jitter_diagnostic(-1) == "unknown_jitter_error");
     print("E2E OK");
 }

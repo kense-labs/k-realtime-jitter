@@ -21,12 +21,12 @@ struct InsertResult {
     buffered:  i64  = 0,
 }
 
-fn new_buffer(capacity: i64, start_seq: i64) -> JitterBuffer {
+inline fn new_buffer(capacity: i64, start_seq: i64) -> JitterBuffer {
     var cap = if capacity < 1 { 1 } else if capacity > 16 { 16 } else { capacity };
     return JitterBuffer { capacity: cap, next_play: start_seq, .. };
 }
 
-fn jitter_diagnostic(rc: i64) -> const u8[:] {
+inline fn jitter_diagnostic(rc: i64) -> const u8[:] {
     if rc == 0 { return "ok"; }
     if rc == 1 { return "late_packet_dropped"; }
     if rc == 2 { return "duplicate_packet_dropped"; }
@@ -34,7 +34,7 @@ fn jitter_diagnostic(rc: i64) -> const u8[:] {
     return "unknown_jitter_error";
 }
 
-fn insert_packet(jb: JitterBuffer&, seq: i64) -> InsertResult {
+inline fn insert_packet(jb: JitterBuffer&, seq: i64) -> InsertResult {
     if seq < jb.next_play {
         jb.dropped_late += 1;
         return InsertResult { ok: false, rc: 1, next_play: jb.next_play, buffered: jb.buffered, .. };
@@ -45,19 +45,19 @@ fn insert_packet(jb: JitterBuffer&, seq: i64) -> InsertResult {
         return InsertResult { ok: false, rc: 3, next_play: jb.next_play, buffered: jb.buffered, .. };
     }
     let slot = realtime_jitter_core::slot_of(seq, jb.capacity);
-    if jb.present[slot] && jb.seqs[slot] == seq {
+    if jb.present[(slot) & 15] && jb.seqs[(slot) & 15] == seq {
         jb.dropped_dup += 1;
         return InsertResult { ok: false, rc: 2, next_play: jb.next_play, buffered: jb.buffered, .. };
     }
-    jb.present[slot] = true;
-    jb.seqs[slot] = seq;
+    jb.present[(slot) & 15] = true;
+    jb.seqs[(slot) & 15] = seq;
     jb.buffered += 1;
 
     var rel: i64 = 0;
     while jb.buffered > 0 {
         let ps = realtime_jitter_core::slot_of(jb.next_play, jb.capacity);
-        if !jb.present[ps] || jb.seqs[ps] != jb.next_play { break; }
-        jb.present[ps] = false;
+        if !jb.present[(ps) & 15] || jb.seqs[(ps) & 15] != jb.next_play { break; }
+        jb.present[(ps) & 15] = false;
         jb.buffered -= 1;
         jb.next_play += 1;
         rel += 1;
